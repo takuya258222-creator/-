@@ -46,6 +46,48 @@ function kata(q) {
   return ['かけ算分解型', '「数 × 1つあたりの量」に分けます。自分が知っている数字に置きかえられるところまで分解しましょう。'];
 }
 
+// 因子ごとの「数字の出し方」：[種類, 考え方（誘導）, 値の読みかえ（解説）]
+const ANCHOR = [
+  [/日本の人口/, '約1億2000万人。すべての見積もりの出発点になる基準の数字です。'],
+  [/世界の人口/, '約80億人。日本の約70倍とおぼえます。'],
+  [/1世帯の平均人数/, '1人暮らしから大家族までならすと2人強。人口1.2億 ÷ 2.2 ≒ 世帯数5500万、と使います。'],
+  [/1学年の人数|新小学1年生/, 'いまの子どもは1学年およそ100万人。人口1.2億を寿命の約100年で割っても近い数字が出ます。'],
+  [/コンビニ店舗数/, '約5.6万店。人口2000人に1店、とおぼえると他の店の数の「ものさし」になります。'],
+  [/人口を年齢で割る幅/, '人口を「何歳ぶんに分かれているか」で割ると1学年の人数になります。子どもは少ないので、寿命より少し大きい数で割ります。'],
+  [/東京都に住む人の割合/, '東京都は約1400万人。1.2億人のうちなので、およそ9人に1人です。'],
+  [/働いている人の割合/, '子どもと高齢者をのぞいた現役世代が人口の約6割。そのうち働いている人を考えると、全体の半分強になります。'],
+  [/大人（20歳以上）の割合/, '0〜19歳は1学年100万人×20学年＝約2000万人。残りの約1億人が大人です。']
+];
+function pace(v) {
+  return v >= 300 ? 'ほぼ毎日' : v >= 150 ? '2日に1回' : v >= 90 ? '週に2回' : v >= 40 ? '週に1回' : v >= 20 ? '月に2回' : v >= 10 ? '月に1回'
+    : v >= 5 ? '2か月に1回' : v >= 3 ? '3〜4か月に1回' : v >= 1.6 ? '半年に1回' : v >= 0.8 ? '年に1回' : Math.round(1 / v) + '年に1回';
+}
+function tip(f) {
+  const L = f.label, v = f.v;
+  if (f.fixed) return ['決まった数', '計算のための決まった数です（1年＝365日、1年＝12か月、1トン＝1000kgなど）。', ''];
+  for (const [re, t] of ANCHOR) if (re.test(L)) return ['基準の数字', t, ''];
+  if (f.pct) return ['割合', '身近な10人（家族・友人・同僚）を思い浮かべて、何人があてはまるかを数えます。子ども・現役世代・高齢者で差が大きいときは、世代ごとに考えてからならします。',
+    v >= 0.1 ? `10人のうち約${Number((v * 10).toPrecision(2))}人` : v >= 0.01 ? `100人のうち約${Number((v * 100).toPrecision(2))}人` : `1000人のうち約${Number((v * 1000).toPrecision(2))}人`];
+  if (/回/.test(L) && /1年|年間/.test(L) && !f.div) return ['回数', '「週に何回か」「月に何回か」で考えてから1年分に直します。週1回＝年約50回、月1回＝年12回、毎日＝年365回。それを利用する人だけの平均で考えます。', pace(v) + 'のペース'];
+  if (f.div && /年数|寿命|間隔/.test(L)) return ['使う年数', '自分や家族が、それを何年使ってから買い替えたかを思い出します。持っている数 ÷ 使う年数 ＝ 1年に売れる数です。', `${v}年に1回`];
+  if (/（円|円）/.test(L)) return ['値段', '自分が実際に払った金額を思い出します。幅があるときは「安い場合」と「高い場合」を出して、そのあいだをとります（かけて平方根）。例：500円〜2000円なら約1000円。',
+    /月/.test(L) && v >= 1000 ? `1日あたり約${fmt(v / 30)}円` : ''];
+  if (f.div && /1店舗|1軒|1台|1人が|1機|1便|1校|1学級|1社|医師1人|保育士1人|調律師1人|美容師1人/.test(L)) return ['さばける量', '「1時間に何件 × 1日に何時間」で考えます。例：1時間に10人の客 × 営業12時間 ＝ 1日120人。忙しい時間とひまな時間をならすのがコツ。', ''];
+  if (/1日/.test(L)) return ['1日の量', '自分の1日を朝・昼・夜に分けて数えます。使わない人や使わない日もあるので、全体の平均にならします。', v < 1 ? `${Math.round(1 / v)}日に1回` : ''];
+  if (/（km|（m|（cm|（mm|（g|（kg|（mg|（L|トン|kWh|（kW/.test(L)) return ['大きさ・重さ', '身近な「ものさし」に置きかえます。1円玉＝1g・直径2cm、500mLペットボトル＝高さ20cm、水1L＝1kg、教室＝8m×8m×高さ3m、東京〜大阪＝500km、家庭の電気＝月300kWh。', ''];
+  if (/週|月|1年|年間/.test(L)) return ['期間', '短い期間（1週間や1か月）で思い浮かべてから、1年分に直します。季節でかたよるものは、多い月と少ない月をならします。', /1年|年間/.test(L) && v >= 1 && v <= 400 ? pace(v) + 'のペース' : ''];
+  if (/人）|台）|店）|世帯）|戸）|匹）|社）|校）|寺）|室）|便）|機）/.test(L)) return ['数', '知っている基準の数字（人口1.2億、世帯5500万、1学年100万人、コンビニ5.6万店）とくらべて、その何倍か・何分の1かで考えます。', ''];
+  return ['はさみうち', '「これより多い」「これより少ない」と上と下から考えて、そのあいだをとります。10倍の幅があるなら、まんなかは約3倍のところです。', ''];
+}
+const tipBtn = (key, f) => `<button class="tip" data-t="${key}">${S.tips[key] ? '▲ とじる' : '考え方'}</button>`;
+const tipBox = (key, f) => S.tips[key] ? `<div class="how"><b>${tip(f)[0]}の出し方</b>${tip(f)[1]}</div>` : '';
+const gloss = f => { const g = tip(f)[2]; return g ? `<small>${g}</small>` : ''; };
+function howList(fs) {
+  const seen = new Map();
+  fs.forEach(f => { if (!f.fixed) { const t = tip(f); if (!seen.has(t[0] + t[1])) seen.set(t[0] + t[1], t); } });
+  return seen.size ? `<div class="howlist"><h3>数字の出し方</h3>` + [...seen.values()].map(t => `<p><b>${t[0]}</b>${t[1]}</p>`).join('') + `</div>` : '';
+}
+
 let S = null;
 
 function home() {
@@ -144,7 +186,7 @@ function makeOrder() {
 
 function setup() {
   const q = S.list[S.i];
-  S.answered = false; S.picked = null; S.hint = false; S.grade = 0;
+  S.answered = false; S.picked = null; S.hint = false; S.grade = 0; S.tips = {};
   if (q.type === 'order') { S.ord = []; render(true); return; }
   if (q.type === 'case') { initCase(q); render(true); return; }
   S.off = Math.random() * 8 | 0;
@@ -158,9 +200,9 @@ function breakdown(q, showVals) {
   if (q.factors.length < 2) return showVals ? `<div class="fx"><h3>おぼえておこう</h3>${esc(q.factors[0].label)}</div>` : '';
   const k = kata(q);
   return `<div class="fx"><h3>${showVals ? '分解のしかた（一例）' : 'ヒント：この問題の型'}</h3>` +
-    (showVals ? `<ol>` + q.factors.map((f, i) => `<li><span>${i ? (f.div ? '÷ ' : '× ') : ''}${esc(f.label)}</span><b>${esc(f.raw)}</b></li>`).join('') +
+    (showVals ? `<ol>` + q.factors.map((f, i) => `<li><span>${i ? (f.div ? '÷ ' : '× ') : ''}${esc(f.label)}${gloss(f)}</span><b>${esc(f.raw)}</b></li>`).join('') +
     `</ol><div class="sum"><span>答え</span><b>約${fmt(q.ans)}${esc(q.unit)}</b></div>` : '') +
-    (k ? `<div class="kata"><b>${k[0]}</b>${k[1]}</div>` : '') + `</div>`;
+    (k ? `<div class="kata"><b>${k[0]}</b>${k[1]}</div>` : '') + (showVals ? howList(q.factors) : '') + `</div>`;
 }
 
 const STAMP = [['もう一歩', 'ng'], ['ほぼ正解', 'near'], ['正解', '']];
@@ -224,7 +266,7 @@ function render(top) {
           const cls = S.answered ? (right ? 'right' : st.pick === v ? 'wrong' : '') : '';
           return `<button data-s="${i}" data-k="${k}" class="${cls}" aria-pressed="${!S.answered && st.pick === v}" ${S.answered ? 'disabled' : ''}>${fmtF(v, f.pct)}</button>`;
         }).join('') + `</div>` : `<div class="given">${esc(f.raw)}（決まった数）</div>`;
-        return `<div class="st"><p><em>${i ? (f.div ? '÷' : '×') : '①'}</em>${esc(f.label)}</p>${body}</div>`;
+        return `<div class="st"><p><em>${i ? (f.div ? '÷' : '×') : '①'}</em>${esc(f.label)}${st.opts && !S.answered ? tipBtn(i, f) : ''}</p>${S.answered ? '' : tipBox(i, f)}${body}</div>`;
       }).join('');
       if (!S.answered) h += `<button class="go" id="calc" ${S.steps.some(s => s.pick == null) ? 'disabled' : ''}>計算する</button>`;
       else h += `<div class="fx"><div class="sum"><span>あなたの見積もり</span><b>約${fmt(S.mine)}${esc(q.unit)}</b></div></div>`;
@@ -240,6 +282,7 @@ function render(top) {
   });
   app.querySelectorAll('.fm button').forEach(b => b.onclick = () => { S.fpick = +b.dataset.f; render(); });
   app.querySelectorAll('.op button').forEach(b => b.onclick = () => { const st = S.steps[+b.dataset.s]; st.pick = st.opts[+b.dataset.k]; render(); });
+  app.querySelectorAll('.tip').forEach(b => b.onclick = () => { S.tips[b.dataset.t] = !S.tips[b.dataset.t]; render(); });
   if ($('hint')) $('hint').onclick = () => { S.hint = true; render(); };
   if ($('calc')) $('calc').onclick = () => {
     let v = 1;
@@ -283,7 +326,7 @@ function renderCase(top) {
         const st = blk.steps[i];
         const body = st.opts ? `<div class="op">` + st.opts.map((v, k) =>
           `<button data-s="${i}" data-k="${k}" aria-pressed="${st.pick === v}">${fmtF(v, f.pct)}</button>`).join('') + `</div>` : `<div class="given">${esc(f.raw)}（決まった数）</div>`;
-        return `<div class="st"><p><em>${f.div ? '÷' : '×'}</em>${esc(f.label)}</p>${body}</div>`;
+        return `<div class="st"><p><em>${f.div ? '÷' : '×'}</em>${esc(f.label)}${st.opts ? tipBtn(S.bi + '-' + i, f) : ''}</p>${tipBox(S.bi + '-' + i, f)}${body}</div>`;
       }).join('') + `<button class="go" id="calc" ${blk.steps.some(s => s.pick == null) ? 'disabled' : ''}>${S.bi + 1 < S.blocks.length ? 'この部分を確定して次へ' : '合計を出す'}</button>`;
     }
   } else {
@@ -296,12 +339,13 @@ function renderCase(top) {
         (x.isSeg && q.base ? `<li><span>【${esc(q.base.name)}】</span><b>${fmt(q.base.val)}</b></li>` : '') +
         x.b.factors.map((f, i) => {
           const st = x.steps[i], ok = !st.opts || Math.abs(st.pick / f.v - 1) < 1e-9;
-          return `<li><span>${f.div ? '÷ ' : '× '}${esc(f.label)}</span><b>${ok ? '' : `<s>${fmtF(st.pick, f.pct)}</s> `}${esc(f.raw)}</b></li>`;
-        }).join('') + `</ol></div>`).join('') + nextBtn();
+          return `<li><span>${f.div ? '÷ ' : '× '}${esc(f.label)}${gloss(f)}</span><b>${ok ? '' : `<s>${fmtF(st.pick, f.pct)}</s> `}${esc(f.raw)}</b></li>`;
+        }).join('') + `</ol></div>`).join('') + `<div class="fx">${howList(q.factors)}</div>` + nextBtn();
   }
   app.innerHTML = h; wire();
   app.querySelectorAll('.fm button').forEach(b => b.onclick = () => { blk.fpick = +b.dataset.f; renderCase(); });
   app.querySelectorAll('.op button').forEach(b => b.onclick = () => { const st = blk.steps[+b.dataset.s]; st.pick = st.opts[+b.dataset.k]; renderCase(); });
+  app.querySelectorAll('.tip').forEach(b => b.onclick = () => { S.tips[b.dataset.t] = !S.tips[b.dataset.t]; renderCase(); });
   if ($('calc')) $('calc').onclick = () => {
     let v = blk.isSeg && q.base ? S.blocks[0].mine : 1;
     blk.b.factors.forEach((f, i) => v = f.div ? v / blk.steps[i].pick : v * blk.steps[i].pick);
@@ -387,6 +431,18 @@ function guide() {
   <tr><td>セグメント分け型</td><td>部分A ＋ 部分B ＋ 部分C</td></tr>
   </table>
   <p>問題を解いたあとの解説に、その問題の型とコツが出ます。「この問いはどの型か」を先に考えるくせをつけると、分解が速くなります。</p>
+  <h2>細かい数字の出し方</h2>
+  <p>式ができても、「回転寿司に行く人は何%？」「1回いくら？」のような数字で手が止まります。出し方には決まったやり方があります。</p>
+  <ul>
+  <li><b>割合は「身近な10人」で。</b>家族・友人・同僚を10人思い浮かべ、あてはまる人を数えます。6人なら60%。世代で差が大きいものは、子ども・現役・高齢者に分けて考えます。</li>
+  <li><b>回数は期間をかえる。</b>年に何回かは出しにくいので、「週に1回＝年50回」「月に1回＝年12回」と直します。</li>
+  <li><b>値段は「安い」と「高い」のあいだ。</b>500円〜2000円なら約1000円。足して2で割るのではなく、かけて平方根をとります。</li>
+  <li><b>店や人がさばける量は「1時間 × 営業時間」。</b>1時間に10人 × 12時間 ＝ 1日120人。</li>
+  <li><b>買い替えは「何年使うか」。</b>持っている数 ÷ 使う年数 ＝ 1年に売れる数。</li>
+  <li><b>大きさは「ものさし」に置きかえる。</b>1円玉＝1g、ペットボトル＝20cm、水1L＝1kg、教室＝8m×8m×3m。</li>
+  <li><b>わからないときは、はさみうち。</b>「100より多く1万より少ない」なら、まんなかの1000を置きます。</li>
+  </ul>
+  <p>ドリルでは、各因子の横の「考え方」を押すと、その数字の出し方が出ます。解いたあとの解説では「10人のうち約6人」「月に1回のペース」のように、数字の意味も読みかえて表示します。</p>
   <h2>計算を速くするコツ</h2>
   <ul>
   <li><b>万・億・兆で考える。</b>万 × 万 ＝ 億、万 × 億 ＝ 兆。ゼロを数えるより速くて安全です。</li>
